@@ -21,7 +21,8 @@ docker compose up -d
 # 3. 等待 SPARQL 端点就绪（懒初始化模式，首个查询触发连接）
 echo "==> 等待 SPARQL 端点就绪..."
 for _ in $(seq 1 60); do
-  if curl -sf "http://localhost:8080/sparql?query=SELECT%201%20WHERE%20%7B%7D" >/dev/null 2>&1; then
+  # RDF4J 不接受裸数字投影（SELECT 1 WHERE {}），用通配投影做健康检查
+  if curl -sf "http://localhost:8080/sparql?query=SELECT%20%2A%20WHERE%20%7B%7D" >/dev/null 2>&1; then
     echo "==> 端点就绪！"
     break
   fi

@@ -68,6 +68,11 @@ services:
       - ./config:/opt/ontop/input
       # PostgreSQL JDBC 驱动（由 scripts/start.sh 自动下载）
       - ./jdbc:/opt/ontop/jdbc:ro
+    tmpfs:
+      # ontop 镜像声明了 VOLUME /tmp；不覆盖的话，docker compose 每次创建容器
+      # 都会为 /tmp 生成匿名卷（docker compose down 不会自动清理，会不断累积）。
+      # 用 tmpfs 内存盘覆盖它：临时文件不落盘、不留匿名卷，符合学习环境预期。
+      - /tmp
     ports:
       - "8080:8080"   # SPARQL 端点 + 网页端
     networks:
