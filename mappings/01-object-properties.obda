@@ -1,0 +1,69 @@
+; ============================================================
+; 技术团队映射 · 第 1 版：对象属性（直接遍历）与关系节点（关系属性）
+;
+; 在 00 的基础上，把关系表映射成两类三元组：
+;
+;   1. 对象属性（直接遍历）
+;      关系表的每一行产生一条"实体1 -属性-> 实体2"三元组，
+;      供"沿图遍历 / 聚合统计"这类查询使用（写法最简）。
+;
+;   2. 关系节点（挂载关系属性）
+;      关系表自身升级为一个类（如 :Employment），
+;      关系属性字段（职位、角色、熟练度）挂在节点上。
+;
+; 为什么必须用关系节点？
+;   若把关系属性直接挂到主体实体上（如 :person/p7 :role "数据开发"），
+;   当一个人参与多个项目时，SPARQL 查询会把"项目"与"角色"做笛卡尔积，
+;   出现"Alice 在某项目当算法工程师、又在另一个项目当算法工程师"这类
+;   事实上不存在的组合。关系节点让"哪个项目对应哪个角色"精确绑定。
+; ============================================================
+
+[PrefixDeclaration]
+:		http://example.org/team#
+xsd:	http://www.w3.org/2001/XMLSchema#
+rdf:	http://www.w3.org/1999/02/22-rdf-syntax-ns#
+
+[MappingDeclaration] @collection [[
+
+mappingId worksAt 对象属性（直接遍历）
+target :person/{person_id} :worksAt :organization/{organization_id} .
+source SELECT person_id, organization_id FROM works_at
+
+mappingId worksAt 关系节点（任职）
+target :employment/{person_id}_{organization_id} a :Employment ;
+       :employee :person/{person_id} ;
+       :employer :organization/{organization_id} ;
+       :position {position} ; :startYear {start_year}^^xsd:integer .
+source SELECT person_id, organization_id, position, start_year FROM works_at
+
+mappingId worksOn 对象属性（直接遍历）
+target :person/{person_id} :worksOn :project/{project_id} .
+source SELECT person_id, project_id FROM works_on
+
+mappingId worksOn 关系节点（参与）
+target :assignment/{person_id}_{project_id} a :Assignment ;
+       :assignedPerson :person/{person_id} ;
+       :assignedProject :project/{project_id} ;
+       :role {role} .
+source SELECT person_id, project_id, role FROM works_on
+
+mappingId hasSkill 对象属性（直接遍历）
+target :person/{person_id} :hasSkill :skill/{skill_id} .
+source SELECT person_id, skill_id FROM has_skill
+
+mappingId hasSkill 关系节点（熟练度）
+target :proficiency/{person_id}_{skill_id} a :Proficiency ;
+       :proficientPerson :person/{person_id} ;
+       :proficientSkill :skill/{skill_id} ;
+       :level {level}^^xsd:integer .
+source SELECT person_id, skill_id, level FROM has_skill
+
+mappingId belongsTo 对象属性（归属）
+target :project/{project_id} :belongsTo :organization/{organization_id} .
+source SELECT project_id, organization_id FROM belongs_to
+
+mappingId cooperatesWith 对象属性（协作，自引用多对多）
+target :person/{person_id_1} :cooperatesWith :person/{person_id_2} .
+source SELECT person_id_1, person_id_2 FROM cooperates_with
+
+]]

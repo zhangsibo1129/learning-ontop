@@ -1,0 +1,20 @@
+# ============================================================
+# 练习 03 · 聚合与排序
+#
+# 问题：每家公司各有多少人？（按人数降序）
+#
+# 说明：
+#   GROUP BY 与 SQL 类似；COUNT(?person) 为每组计数；
+#   ORDER BY DESC(?cnt) 用聚合的列别名排序。
+#
+# 预期结果：
+#   NebulaTech (org1): 3 人  GraphSoft (org2): 3 人  DataWorks (org3): 2 人
+# ============================================================
+PREFIX : <http://example.org/team#>
+
+SELECT ?orgName (COUNT(?person) AS ?cnt) WHERE {
+  ?person :worksAt ?org .
+  ?org :orgName ?orgName .
+}
+GROUP BY ?orgName
+ORDER BY DESC(?cnt)

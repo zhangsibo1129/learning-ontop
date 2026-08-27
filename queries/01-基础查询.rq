@@ -1,0 +1,19 @@
+# ============================================================
+# 练习 01 · 基础查询：所有人
+#
+# 使用方式：./scripts/query.sh queries/01-基础查询.rq
+#
+# 说明：
+#   1. a 是 rdf:type 的缩写（表示"是……类型"）
+#   2. 因为本体声明了 Manager ⊑ Employee ⊑ Person，
+#      即使 p3(Carol) 只被映射为 :Manager，也会被"人"查询命中
+#      （本体->查询改写，详见 docs/04-SPARQL查询.md）
+# ============================================================
+PREFIX : <http://example.org/team#>
+
+SELECT ?person ?name ?age WHERE {
+  ?person a :Person ;
+          :name ?name ;
+          :age ?age .
+}
+ORDER BY ?name

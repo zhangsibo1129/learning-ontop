@@ -1,0 +1,42 @@
+; ============================================================
+; 技术团队映射 · 第 0 版：类实例与数据类型
+;
+; OBDA 映射文件结构：
+;   [PrefixDeclaration]  —— 前缀声明（与本体文件、SPARQL 保持一致）
+;   [MappingDeclaration] —— 映射断言集合
+;
+; 每条映射断言（mappingId）由 3 部分组成：
+;   mappingId  任意标识，唯一即可
+;   source     SQL 查询（从数据库取数）
+;   target     三元组模板（把查询结果行 "展开" 成 RDF 三元组）
+;
+; 注意：
+;   - target 中的 {列名} 对应 source 查询返回的列（大小写不敏感）
+;   - 同一行数据的多个三元组用 ; 连接（Turtle 语法），句点 . 结尾
+;   - 注释：整行用 ; 开头
+; ============================================================
+
+[PrefixDeclaration]
+:		http://example.org/team#
+xsd:	http://www.w3.org/2001/XMLSchema#
+rdf:	http://www.w3.org/1999/02/22-rdf-syntax-ns#
+
+[MappingDeclaration] @collection [[
+
+mappingId person 类实例
+target :person/{id} a :Person ; :name {name} ; :age {age}^^xsd:integer ; :city {city} .
+source SELECT id, name, age, city FROM person
+
+mappingId organization 类实例
+target :organization/{id} a :Organization ; :orgName {name} ; :industry {industry} .
+source SELECT id, name, industry FROM organization
+
+mappingId project 类实例
+target :project/{id} a :Project ; :projectName {name} ; :status {status} .
+source SELECT id, name, status FROM project
+
+mappingId skill 类实例
+target :skill/{id} a :Skill ; :skillName {name} .
+source SELECT id, name FROM skill
+
+]]

@@ -1,0 +1,78 @@
+# ============================================================
+# Ontop 虚拟知识图谱（VKG）学习环境（Docker Compose）
+#
+# 架构说明（OBDA 三层架构）：
+#   1. db     - PostgreSQL 数据层：真实数据仍然只存在关系型数据库里
+#   2. ontop  - 虚拟知识图谱层：本体(ontology) + 映射(mapping)，把 SQL 数据
+#               虚拟成 RDF 知识图谱，对外提供 SPARQL 端点（不复制数据！）
+#
+# 工作方式：
+#   SPARQL 查询 → Ontop 依据本体进行查询改写(rewriting) + 依据映射进行
+#   展开(unfolding) → 生成 SQL → 交给 PostgreSQL 执行 → 结果以 RDF 形式返回
+#
+# 启动：./scripts/start.sh（等价于 docker compose up -d）
+# 停止：./scripts/stop.sh（等价于 docker compose down）
+# 访问：http://localhost:8080/sparql
+#
+# 提示：映射/本体文件修改后，需要重启 ontop 容器才会生效
+#     （ONTOP_DEV_MODE=true 时，修改文件会自动触发重启）
+
+services:
+  # ---------- 数据层：PostgreSQL（存放真实数据） ----------
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB:      team        # 数据库名
+      POSTGRES_USER:    ontop       # 用户名
+      POSTGRES_PASSWORD: ontop      # 密码
+    volumes:
+      # 首次启动时自动执行初始化脚本（建表 + 插入数据）
+      - ./sql:/docker-entrypoint-initdb.d:ro
+      # 数据持久化目录（自动生成，勿手动修改）
+      - ./data/postgres:/var/lib/postgresql/data
+    # 默认不把 5432 暴露到宿主机（避免与本地数据库冲突），
+    # 需要直连数据库排查时，取消下面这行注释：
+    # ports:
+    #   - "5432:5432"
+    networks:
+      - ontop-net
+    restart: on-failure
+
+  # ---------- 虚拟知识图谱层：Ontop SPARQL 端点 ----------
+  ontop:
+    # 版本与 GitHub Release 保持一致（v5.5.0，2026-02）。
+    # 如果该镜像标签拉取失败，可临时改为 ontop/ontop:latest。
+    image: ontop/ontop:5.5.0
+    depends_on:
+      - db
+    environment:
+      # 本体文件（OWL/RDFS，Turtle 格式）
+      # 注意：文件名需使用 ASCII 字符（开发模式的自动重启依赖文件路径）
+      ONTOP_ONTOLOGY_FILE: /opt/ontop/input/ontology/01-inheritance-and-constraints.ttl
+      # 映射文件（OBDA 格式）
+      ONTOP_MAPPING_FILE: /opt/ontop/input/mappings/02-team-full.obda
+      # 数据库连接配置
+      ONTOP_PROPERTIES_FILE: /opt/ontop/input/postgres.properties
+      # 允许浏览器跨域访问（网页端 Yasgui 需要）
+      ONTOP_CORS_ALLOWED_ORIGINS: "*"
+      # 开发模式：文件变化自动重启端点；并暴露 /ontop/reformulate
+      # 接口，可查看 SPARQL 被改写成什么 SQL（学习利器）
+      ONTOP_DEV_MODE: "true"
+      # 懒初始化：收到第一个 SPARQL 查询后才连接数据库。
+      # 避免 PostgreSQL 尚未初始化完成时 ontop 启动失败
+      ONTOP_LAZY_INIT: "true"
+    volumes:
+      # 本体 / 映射 / 连接配置：挂载到不同的容器内路径，避免互相覆盖
+      - ./ontology:/opt/ontop/input/ontology
+      - ./mappings:/opt/ontop/input/mappings
+      - ./config:/opt/ontop/input
+      # PostgreSQL JDBC 驱动（由 scripts/start.sh 自动下载）
+      - ./jdbc:/opt/ontop/jdbc:ro
+    ports:
+      - "8080:8080"   # SPARQL 端点 + 网页端
+    networks:
+      - ontop-net
+    restart: on-failure
+
+networks:
+  ontop-net:

@@ -1,0 +1,24 @@
+# ============================================================
+# 练习 04 · 本体推理（虚拟推理）
+#
+# 问题：列出所有"员工"。
+#
+# 映射中，只有职位为 Manager 的人（p3/Carol）被标记为 :Manager，
+# 其余有任职记录的人被标记为 :Employee。
+# 本体声明了 Manager ⊑ Employee ⊑ Person。
+#
+# 因此查询"员工"时，Ontop 会把查询改写为：
+#   { ?person a :Employee } UNION { ?person a :Manager }
+# —— Carol 以"经理"的身份也被算作员工。这就是本体驱动的推理。
+#
+# 试一试：把 a :Employee 改成 a :Person，比较结果差异。
+# 想看改写后的 SQL？ONTOP_DEV_MODE 下访问：
+#   "http://localhost:8080/ontop/reformulate?query=<本查询URL编码>"
+# ============================================================
+PREFIX : <http://example.org/team#>
+
+SELECT ?person ?name WHERE {
+  ?person a :Employee ;
+          :name ?name .
+}
+ORDER BY ?name

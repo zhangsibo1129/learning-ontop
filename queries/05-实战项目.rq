@@ -1,0 +1,36 @@
+# ============================================================
+# 练习 05 · 实战项目：项目-成员-组织（经由关系节点）
+#
+# 问题：每个项目有哪些成员？各担任什么角色？项目归属于哪个组织？
+#
+# 说明：
+#   1. "成员-角色"是一对绑定关系，使用关系节点 :Assignment，
+#      :assignedPerson / :assignedProject 分别连回人和项目，
+#      :role 挂在节点上 —— 保证"哪个项目对应哪个角色"精确且无冗余
+#   2. 涉及 5 张数据库表（person / works_on / project / belongs_to / organization），
+#      但 SPARQL 里不需要写 JOIN，Ontop 依据映射自动连接
+#
+# 预期：Grace 参与 Data Pipeline(数据开发) 和 AI 推荐系统(算法工程师)，
+#      两条记录分别对应，不会出现交叉组合。
+#
+# 变体练习（可复制到浏览器 URL 栏）：
+#   1. 同时掌握 Python 和机器学习的人：
+#      SELECT ?name WHERE { ?p :hasSkill ?s1 ; :hasSkill ?s2 ; :name ?name .
+#                            ?s1 :skillName "Python" . ?s2 :skillName "机器学习" . }
+#   2. Alice 的同事（同公司其他员工）：
+#      SELECT DISTINCT ?n WHERE { <http://example.org/team#person/p1> :worksAt ?o .
+#                                 ?c :worksAt ?o ; :name ?n .
+#                                 FILTER(?c != <http://example.org/team#person/p1>) }
+# ============================================================
+PREFIX : <http://example.org/team#>
+
+SELECT ?personName ?role ?projectName ?orgName WHERE {
+  ?assignment :assignedPerson ?person ;
+              :assignedProject ?project ;
+              :role ?role .
+  ?person :name ?personName .
+  ?project :projectName ?projectName ;
+           :belongsTo ?org .
+  ?org :orgName ?orgName .
+}
+ORDER BY ?projectName

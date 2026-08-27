@@ -1,0 +1,16 @@
+# 数据库数据（由 docker compose 挂载生成）
+data/
+
+# JDBC 驱动（由 scripts/start.sh 自动下载）
+jdbc/*.jar
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+.DS_Store

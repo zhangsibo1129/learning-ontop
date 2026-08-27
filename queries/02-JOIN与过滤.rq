@@ -1,0 +1,35 @@
+# ============================================================
+# 练习 02 · 关系节点 JOIN + 过滤
+#
+# 问题：NebulaTech 中年龄大于 28 的员工，他们担任什么职位、何时入职？
+#
+# 说明：
+#   1. 职位/入职年份是"关系属性"，建模在关系节点 :Employment 上
+#      （见 ontology/ 与 mappings/01-object-properties.obda），
+#      而不是直接挂在人上 —— 这样"哪个职位属于哪次任职"才精确。
+#   2. ?employment 是"任职"节点：:employer 指向组织、:employee 指向人
+#   3. :orgName "NebulaTech" 用字面量过滤，类似 SQL 的 WHERE 条件
+#   4. FILTER 对数值条件过滤
+#
+# 预期结果：Frank(Architect, 2017)、Alice(Engineer, 2019)；
+#           Bob 虽然也在 NebulaTech，但年龄 25 < 28，被过滤掉。
+#
+# 等效 SQL（Ontop 实际生成的）：
+#   SELECT ... FROM works_at e
+#   JOIN organization o ON e.organization_id = o.id
+#   JOIN person p ON e.person_id = p.id
+#   WHERE o.name = 'NebulaTech' AND p.age > 28
+# ============================================================
+PREFIX : <http://example.org/team#>
+
+SELECT ?name ?position ?startYear WHERE {
+  ?employment :employer ?org ;
+              :employee ?person ;
+              :position ?position ;
+              :startYear ?startYear .
+  ?org :orgName "NebulaTech" .
+  ?person :name ?name ;
+          :age ?age .
+  FILTER(?age > 28)
+}
+ORDER BY ?startYear

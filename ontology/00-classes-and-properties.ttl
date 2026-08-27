@@ -1,0 +1,174 @@
+# ============================================================
+# 技术团队本体 · 第 0 版：类与属性（不带继承）
+#
+# 本体用 Turtle 语法编写，作用是为数据库提供"语义层"：
+#   - 类（Class）          ：现实世界中的概念（人、组织、项目、技能）
+#   - 对象属性（ObjectProperty）：概念与概念之间的关系（任职、参与、掌握）
+#   - 数据属性（DatatypeProperty）：概念自身的字面量属性（姓名、年龄）
+#
+# 关系属性建模（重要）：
+#   关系表里除了外键还有关系自身的属性（职位、角色、熟练度）。
+#   三元组只能以实体为主体，如果把关系属性直接挂到主体实体上，
+#   一个人参与多个项目时查询会产生"笛卡尔积"（错误组合）。
+#   正确做法是引入"关系节点"（本文件中的 :Employment / :Assignment /
+#   :Proficiency），让关系本身成为一个类，属性挂在关系节点上。
+#
+# 对照关系型数据库：类 ≈ 实体表；对象属性 ≈ 关系/外键；数据属性 ≈ 字段；
+# 关系节点 ≈ 关系表本身"升级"为一张可描述的实体。
+#
+# 文件命名空间的 IRI 前缀：http://example.org/team#
+# 映射文件、SPARQL 查询中的 : 前缀都对应它。
+# ============================================================
+
+@prefix :     <http://example.org/team#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------- 类（Class） ----------
+:Person       rdf:type owl:Class ;
+              rdfs:label "人" .
+
+:Organization rdf:type owl:Class ;
+              rdfs:label "组织" .
+
+:Project      rdf:type owl:Class ;
+              rdfs:label "项目" .
+
+:Skill        rdf:type owl:Class ;
+              rdfs:label "技能" .
+
+# ---------- 关系节点（Relation Node）----------
+# 把带属性的关系建模成"类"，属性挂在节点上而不是实体上，
+# 避免多条关系共享同一主体时产生错误组合（笛卡尔积）。
+:Employment   rdf:type owl:Class ;
+              rdfs:label "任职（关系节点）" .
+
+:Assignment   rdf:type owl:Class ;
+              rdfs:label "参与（关系节点）" .
+
+:Proficiency  rdf:type owl:Class ;
+              rdfs:label "技能熟练度（关系节点）" .
+
+# ---------- 对象属性（Object Property）：概念之间的关系 ----------
+# 直接遍历用：一个人 -> 任职于 -> 组织
+:worksAt      rdf:type owl:ObjectProperty ;
+              rdfs:label "任职于" ;
+              rdfs:domain :Person ;
+              rdfs:range  :Organization .
+
+:worksOn      rdf:type owl:ObjectProperty ;
+              rdfs:label "参与" ;
+              rdfs:domain :Person ;
+              rdfs:range  :Project .
+
+:hasSkill     rdf:type owl:ObjectProperty ;
+              rdfs:label "掌握" ;
+              rdfs:domain :Person ;
+              rdfs:range  :Skill .
+
+:belongsTo    rdf:type owl:ObjectProperty ;
+              rdfs:label "归属" ;
+              rdfs:domain :Project ;
+              rdfs:range  :Organization .
+
+:cooperatesWith rdf:type owl:ObjectProperty ;
+                rdfs:label "协作" ;
+                rdfs:domain :Person ;
+                rdfs:range  :Person .
+
+# 关系节点两侧的连接属性（把节点连回两端实体）
+:employee     rdf:type owl:ObjectProperty ;
+              rdfs:label "任职的员工" ;
+              rdfs:domain :Employment ;
+              rdfs:range  :Person .
+
+:employer     rdf:type owl:ObjectProperty ;
+              rdfs:label "任职的组织" ;
+              rdfs:domain :Employment ;
+              rdfs:range  :Organization .
+
+:assignedPerson  rdf:type owl:ObjectProperty ;
+                 rdfs:label "参与的人" ;
+                 rdfs:domain :Assignment ;
+                 rdfs:range  :Person .
+
+:assignedProject rdf:type owl:ObjectProperty ;
+                 rdfs:label "参与的项目" ;
+                 rdfs:domain :Assignment ;
+                 rdfs:range  :Project .
+
+:proficientPerson rdf:type owl:ObjectProperty ;
+                  rdfs:label "掌握技能的人" ;
+                  rdfs:domain :Proficiency ;
+                  rdfs:range  :Person .
+
+:proficientSkill  rdf:type owl:ObjectProperty ;
+                  rdfs:label "掌握的技能" ;
+                  rdfs:domain :Proficiency ;
+                  rdfs:range  :Skill .
+
+# ---------- 数据属性（Data Property）：实体的字面量属性 ----------
+# 注意：同名属性在不同类上语义不同（如 :name 既表示人名也表示项目名），
+# 这里为每个概念定义独立的属性（:name / :orgName / :projectName / :skillName）。
+:name         rdf:type owl:DatatypeProperty ;
+              rdfs:label "姓名" ;
+              rdfs:domain :Person ;
+              rdfs:range  xsd:string .
+
+:age          rdf:type owl:DatatypeProperty ;
+              rdfs:label "年龄" ;
+              rdfs:domain :Person ;
+              rdfs:range  xsd:integer .
+
+:city         rdf:type owl:DatatypeProperty ;
+              rdfs:label "城市" ;
+              rdfs:domain :Person ;
+              rdfs:range  xsd:string .
+
+:orgName      rdf:type owl:DatatypeProperty ;
+              rdfs:label "组织名" ;
+              rdfs:domain :Organization ;
+              rdfs:range  xsd:string .
+
+:industry     rdf:type owl:DatatypeProperty ;
+              rdfs:label "行业" ;
+              rdfs:domain :Organization ;
+              rdfs:range  xsd:string .
+
+:projectName  rdf:type owl:DatatypeProperty ;
+              rdfs:label "项目名" ;
+              rdfs:domain :Project ;
+              rdfs:range  xsd:string .
+
+:status       rdf:type owl:DatatypeProperty ;
+              rdfs:label "项目状态" ;
+              rdfs:domain :Project ;
+              rdfs:range  xsd:string .
+
+:skillName    rdf:type owl:DatatypeProperty ;
+              rdfs:label "技能名" ;
+              rdfs:domain :Skill ;
+              rdfs:range  xsd:string .
+
+# 关系属性：挂在关系节点上（由映射文件生成关系节点实例）
+:position     rdf:type owl:DatatypeProperty ;
+              rdfs:label "职位" ;
+              rdfs:domain :Employment ;
+              rdfs:range  xsd:string .
+
+:startYear    rdf:type owl:DatatypeProperty ;
+              rdfs:label "入职年份" ;
+              rdfs:domain :Employment ;
+              rdfs:range  xsd:integer .
+
+:role         rdf:type owl:DatatypeProperty ;
+              rdfs:label "角色" ;
+              rdfs:domain :Assignment ;
+              rdfs:range  xsd:string .
+
+:level        rdf:type owl:DatatypeProperty ;
+              rdfs:label "熟练度" ;
+              rdfs:domain :Proficiency ;
+              rdfs:range  xsd:integer .
